@@ -15,6 +15,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kz.example.mid_pm.BudgetTrackerApp
+import kz.example.mid_pm.presentation.auth.AuthScreen
+import kz.example.mid_pm.presentation.auth.AuthUiState
+import kz.example.mid_pm.presentation.auth.AuthViewModel
 import kz.example.mid_pm.presentation.categories.AddCategoryScreen
 import kz.example.mid_pm.presentation.categories.CategoryListScreen
 import kz.example.mid_pm.presentation.categories.CategoryViewModel
@@ -36,7 +39,21 @@ fun AppNavGraph(app: BudgetTrackerApp) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
-    val showBottomBar = bottomNavItems.any { it.screen.route == currentDestination?.route }
+    // Create AuthViewModel
+    val authViewModel: AuthViewModel = viewModel(
+        factory = AuthViewModel.Factory(app.authRepository)
+    )
+
+    val authUiState by authViewModel.authUiState.collectAsStateWithLifecycle()
+
+    // Determine start destination based on auth state
+    val startDestination = when (authUiState) {
+        is AuthUiState.Authenticated -> Screen.Dashboard.route
+        else -> Screen.Auth.route
+    }
+
+    val showBottomBar = bottomNavItems.any { it.screen.route == currentDestination?.route } &&
+                        authUiState is AuthUiState.Authenticated
 
     Scaffold(
         bottomBar = {
@@ -64,9 +81,20 @@ fun AppNavGraph(app: BudgetTrackerApp) {
     ) { paddingValues ->
         NavHost(
             navController = navController,
-            startDestination = Screen.Dashboard.route,
+            startDestination = startDestination,
             modifier = Modifier.padding(paddingValues)
         ) {
+            composable(Screen.Auth.route) {
+                AuthScreen(
+                    viewModel = authViewModel,
+                    onAuthenticationSuccess = {
+                        navController.navigate(Screen.Dashboard.route) {
+                            popUpTo(Screen.Auth.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
             composable(Screen.Dashboard.route) {
                 val vm: DashboardViewModel = viewModel(
                     factory = DashboardViewModel.Factory(app.transactionRepository, app.categoryRepository)
@@ -75,9 +103,16 @@ fun AppNavGraph(app: BudgetTrackerApp) {
                     viewModel = vm,
                     onNavigateToExport = { navController.navigate(Screen.Export.route) },
                     onNavigateToAddTransaction = { navController.navigate(Screen.AddTransaction.createRoute()) },
-                    onNavigateToSummary = { navController.navigate(Screen.MonthlySummary.route) }
+                    onNavigateToSummary = { navController.navigate(Screen.MonthlySummary.route) },
+                    onLogout = {
+                        authViewModel.logout()
+                        navController.navigate(Screen.Auth.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
                 )
             }
+
             composable(Screen.TransactionList.route) {
                 val vm: TransactionListViewModel = viewModel(
                     factory = TransactionListViewModel.Factory(app.transactionRepository, app.categoryRepository)
@@ -88,6 +123,7 @@ fun AppNavGraph(app: BudgetTrackerApp) {
                     onEditTransaction = { id -> navController.navigate(Screen.AddTransaction.createRoute(id)) }
                 )
             }
+
             composable(
                 route = Screen.AddTransaction.route,
                 arguments = listOf(navArgument("transactionId") {
@@ -104,6 +140,7 @@ fun AppNavGraph(app: BudgetTrackerApp) {
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
+
             composable(Screen.CategoryList.route) {
                 val vm: CategoryViewModel = viewModel(
                     factory = CategoryViewModel.Factory(app.categoryRepository, app.transactionRepository)
@@ -114,6 +151,7 @@ fun AppNavGraph(app: BudgetTrackerApp) {
                     onEditCategory = { id -> navController.navigate(Screen.AddCategory.createRoute(id)) }
                 )
             }
+
             composable(
                 route = Screen.AddCategory.route,
                 arguments = listOf(navArgument("categoryId") {
@@ -131,6 +169,7 @@ fun AppNavGraph(app: BudgetTrackerApp) {
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
+
             composable(Screen.Export.route) {
                 val vm: ExportViewModel = viewModel(
                     factory = ExportViewModel.Factory(app.transactionRepository, app.categoryRepository, app.csvExporter)
@@ -140,8 +179,8 @@ fun AppNavGraph(app: BudgetTrackerApp) {
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
+
             composable(Screen.MonthlySummary.route) {
-                // Берём тот же DashboardViewModel из backstack, чтобы не пересоздавать
                 val dashEntry = navController.getBackStackEntry(Screen.Dashboard.route)
                 val vm: DashboardViewModel = viewModel(
                     viewModelStoreOwner = dashEntry,
@@ -158,5 +197,6 @@ fun AppNavGraph(app: BudgetTrackerApp) {
         }
     }
 }
+
 
 

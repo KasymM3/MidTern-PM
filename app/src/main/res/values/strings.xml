@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Бюджет</string>
+
+
+    <!-- Google Configuration -->
+    <string name="google_web_client_id">911674634951-chnhmbibmmlp9k80mia7a659bb5gn84p.apps.googleusercontent.com</string>
 </resources>

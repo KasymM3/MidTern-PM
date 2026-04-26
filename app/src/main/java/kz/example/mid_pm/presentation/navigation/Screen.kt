@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Screen(val route: String) {
+    object Auth : Screen("auth")
     object Dashboard : Screen("dashboard")
     object TransactionList : Screen("transactions")
     object AddTransaction : Screen("add_transaction?transactionId={transactionId}") {

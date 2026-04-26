@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.IosShare
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.North
 import androidx.compose.material.icons.filled.South
 import androidx.compose.material.icons.filled.Warning
@@ -44,7 +45,8 @@ fun DashboardScreen(
     viewModel: DashboardViewModel,
     onNavigateToExport: () -> Unit,
     onNavigateToAddTransaction: () -> Unit,
-    onNavigateToSummary: () -> Unit = {}
+    onNavigateToSummary: () -> Unit = {},
+    onLogout: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val monthNames = listOf("Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек")
@@ -56,6 +58,9 @@ fun DashboardScreen(
                 actions = {
                     IconButton(onClick = onNavigateToExport) {
                         Icon(Icons.Filled.IosShare, contentDescription = "Экспорт")
+                    }
+                    IconButton(onClick = onLogout) {
+                        Icon(Icons.Filled.Logout, contentDescription = "Выход")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
