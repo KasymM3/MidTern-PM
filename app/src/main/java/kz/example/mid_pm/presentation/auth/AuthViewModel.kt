@@ -206,11 +206,10 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
         } else null
     }
 
-    companion object {
-        class Factory(private val authRepository: AuthRepository) : ViewModelProvider.Factory {
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return AuthViewModel(authRepository) as T
-            }
+    class Factory(private val authRepository: AuthRepository) : ViewModelProvider.Factory {
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            @Suppress("UNCHECKED_CAST")
+            return AuthViewModel(authRepository) as T
         }
     }
 }
